@@ -10,6 +10,8 @@ old = json.loads(path.read_text())
 per = {}
 profiles = draft.add_seed(per, old["cycle"])
 draft.add_mocks(per, old["cycle"])
+for src, rows in per.items():
+    per[src] = [dict(r, name=draft.NAME_ALIASES.get(c.norm_name(r["name"]), r["name"])) for r in rows if c.norm_name(r["name"]) not in draft.HIDE]
 board = draft.aggregate(per, draft.CFG.get("weights", {}), draft.CFG)
 by_key = {c.norm_name(p["name"]): p for p in old["players"]}
 players = []

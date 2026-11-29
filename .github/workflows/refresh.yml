@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: hoops-refresh
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   refresh:
@@ -48,7 +48,7 @@ jobs:
             for f in scores news trends injuries draft rookies leaders teams cap contracts; do
               curl -fsS "$SITE/data/$f.json" -o "web/data/$f.json" || true
             done
-            for f in prev_scores seen_news prev_trend draft_ranks salaries roster_flags picks_owned hm_draft; do
+            for f in prev_scores seen_news prev_trend draft_ranks salaries roster_flags picks_owned hm_draft last_runs; do
               curl -fsS "$SITE/data/_state/$f.json" -o "web/data/_state/$f.json" || true
             done
           fi

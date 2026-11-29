@@ -183,6 +183,10 @@ def add_seed(per_source, cycle):
 
 
 MOCK_SOURCES = (("v1", "Cyro & Mikey Mock 1.0"), ("v2", "Cyro & Mikey Mock 2.0"))
+# Nicknames that must merge into the full name already on the board.
+NAME_ALIASES = {"baba oladotun": "Babatunde Oladotun"}
+# Players the board never shows.
+HIDE = {"klark riethauser"}
 
 
 def add_mocks(per_source, cycle):
@@ -193,7 +197,8 @@ def add_mocks(per_source, cycle):
     for key, label in MOCK_SOURCES:
         picks = (mocks.get(key) or {}).get("picks")
         if picks:
-            per_source[label] = [{"name": x["player"], "rank": x["pick"]} for x in sorted(picks, key=lambda x: x["pick"])]
+            per_source[label] = [{"name": NAME_ALIASES.get(c.norm_name(x["player"]), x["player"]), "rank": x["pick"]}
+                                 for x in sorted(picks, key=lambda x: x["pick"]) if c.norm_name(x["player"]) not in HIDE]
 
 
 def run():
@@ -221,6 +226,8 @@ def run():
         per_source["Cyro Asseo"] = yt
     seed_profiles = add_seed(per_source, cycle)
     add_mocks(per_source, cycle)
+    for src, rows in per_source.items():
+        per_source[src] = [dict(r, name=NAME_ALIASES.get(c.norm_name(r["name"]), r["name"])) for r in rows if c.norm_name(r["name"]) not in HIDE]
     if not per_source:
         print("No draft sources returned data")
         return

@@ -226,7 +226,7 @@ def test_logo_keys_and_mocks():
     got = logos.build({"sports": [{"leagues": [{"teams": [{"team": {"displayName": "Kansas Jayhawks", "location": "Kansas", "abbreviation": "KU", "logos": [{"href": "u.png"}]}}]}]}]})
     assert got["kansas"] == got["ku"] == got["kansasjayhawks"] == "u.png"
     m = json.loads((pathlib.Path(__file__).resolve().parent.parent / "config" / "cyro_mocks.json").read_text())
-    assert len(m["v1"]["picks"]) == 30 and len(m["v2"]["picks"]) == 30 and m["v2"]["picks"][0]["team"] == "New Orleans Pelicans"
+    assert len(m["v1"]["picks"]) == 29 and len(m["v2"]["picks"]) == 30 and m["v2"]["picks"][0]["team"] == "New Orleans Pelicans"
 
 
 def test_contract_extension_and_trade_rules():
@@ -286,3 +286,27 @@ def test_team_pick_trade_status():
     bos = team_picks.trade_status(g["Boston Celtics"])
     assert any(x["year"] == 2032 and "Frozen" in x["reason"] for x in bos["locked"]) and any(x["year"] == 2027 and x["round"] == 1 for x in bos["tradable"])
     assert all(len(team_picks.trade_status(v)["tradable"]) > 0 for v in g.values())
+
+
+def test_mocks_merge_names_and_hide_klark():
+    per = {}
+    draft.add_mocks(per, 2027)
+    names = [r["name"] for rows in per.values() for r in rows]
+    assert "Baba Oladotun" not in names and "Klark Riethauser" not in names
+    assert names.count("Babatunde Oladotun") == 2
+
+
+def test_schedule_never_loses_weekly_or_hourly(monkeypatch):
+    import datetime as dt, run_all
+    monkeypatch.setenv("FORCE", "")
+    monkeypatch.setattr(run_all, "draft_inputs", lambda: "x")
+    monkeypatch.setattr(run_all, "NEEDS", {})
+    utc = dt.timezone.utc
+    mon = dt.datetime(2026, 11, 30, 9, 7, tzinfo=utc)  # Monday, tick arrived 7 minutes late
+    last = {"hourly": "2026-11-30T08:05:00+00:00", "daily": "2026-11-29T09:01:00+00:00", "weekly": "2026-11-23T09:02:00+00:00", "draft_inputs": "x"}
+    assert {"hourly", "daily", "weekly"} <= run_all.due(mon, last)
+    done = dict(last, hourly="2026-11-30T09:08:00+00:00", daily="2026-11-30T09:08:00+00:00", weekly="2026-11-30T09:08:00+00:00")
+    later = run_all.due(dt.datetime(2026, 11, 30, 9, 13, tzinfo=utc), done)
+    assert later == {"live"}
+    assert "weekly" in run_all.due(later_n := dt.datetime(2026, 12, 1, 3, 0, tzinfo=utc), dict(done, weekly="2026-11-23T09:02:00+00:00"))
+    assert "weekly" in run_all.due(later_n, dict(done, draft_inputs="old"))

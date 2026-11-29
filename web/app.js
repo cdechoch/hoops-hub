@@ -270,7 +270,7 @@ function draftRows(d) {
 function mockHtml(d) {
   const m = d.mocks || {};
   const schoolOf = (name) => { const k = lkey(name).replace(/(jr|sr|ii|iii|iv)$/, ""); const hit = d.players.find((p) => lkey(p.name).replace(/(jr|sr|ii|iii|iv)$/, "") === k); return hit && hit.profile ? hit.profile.school : ""; };
-  const block = (v, withTeam) => v && v.picks ? `<section class="mock">${title(v.title, "30 picks")}<div class="list"><ol>${v.picks.map((x) => {
+  const block = (v, withTeam) => v && v.picks ? `<section class="mock">${title(v.title, v.picks.length + " picks")}<div class="list"><ol>${v.picks.map((x) => {
     const sc = schoolOf(x.player);
     return `<li><span class="pk">${x.pick}</span>${withTeam ? tm(x.team, "nba", nick(x.team)) : ""}<span><b>${esc(x.player)}</b>${sc ? ` <span class="kv">${tm(sc, "college")}</span>` : ""}</span></li>`;
   }).join("")}</ol></div></section>` : "";

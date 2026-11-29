@@ -14,7 +14,7 @@ A phone app (installable web app) for live NBA scores, Kansas and Miami games, n
 | hourly | top of each hour | leaders, rookies, top 150, teams, salaries on team pages (stats.nba.com first, ESPN if it is blocked) |
 | hourly | top of each hour | HoopsMatic contracts, cap sheets, exceptions, picks |
 | daily | 09:00 UTC | HoopsHype and Spotrac fallbacks if HoopsMatic is unreachable |
-| weekly | Monday 09:00 UTC | draft board with last week's rank for movement |
+| weekly | first run after Monday 09:00 UTC, and right away when a mock changes | draft board with last week's rank for movement |
 
 A section with no data yet runs its job on the next tick, so a fresh deploy fills every tab on its first run. The app also keeps the last data it saw and paints it the moment you open it, then swaps in fresh data.
 
@@ -64,6 +64,8 @@ Cloudflare Pages also works: point it at the `web` folder. The workflow publishe
 ## Known limits
 
 - Leaders, rookies and team pages use NBA.com data when it answers and ESPN when it does not. On the ESPN path, team stats are added up from player stats and only points allowed is shown for opponents.
+- Jobs are scheduled from the time each one last finished (saved as `last_runs` on the site), so a late or skipped GitHub tick never loses the hourly, daily or Monday job.
+- GitHub's own cron is often late or skipped on busy hours. See the cron-job.org steps in the update notes to trigger it exactly every 5 minutes for free.
 - GitHub's fastest schedule is 5 minutes, so "every minute" is not possible on this setup. The app itself checks for new data every minute. For true one-minute polling, run `python pipeline/run_all.py` in a loop on a server.
 - X and TikTok have no free public data. Trends use headlines, Reddit and Google Trends.
 - Trade exceptions show the holder, size and expiry. HoopsMatic's file does not say which trade created each one.
