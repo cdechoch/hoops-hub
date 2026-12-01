@@ -1,4 +1,4 @@
-const SHELL = "hoops-shell-v3";
+const SHELL = "hoops-shell-v4";
 const FILES = ["./", "index.html", "style.css", "app.js", "icon.svg", "manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {

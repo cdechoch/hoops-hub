@@ -275,5 +275,160 @@
    }
   ]
  },
- "cycle": 2027
+ "cycle": 2027,
+ "v3": {
+  "title": "Cyro Asseo & Mikey Visenberg Mock Draft 3.0",
+  "picks": [
+   {
+    "pick": 1,
+    "team": "New Orleans Pelicans",
+    "player": "Quentin Coleman"
+   },
+   {
+    "pick": 2,
+    "team": "Washington Wizards",
+    "player": "Tyran Stokes"
+   },
+   {
+    "pick": 3,
+    "team": "Indiana Pacers",
+    "player": "Caleb Holt"
+   },
+   {
+    "pick": 4,
+    "team": "Golden State Warriors",
+    "player": "Jordan Smith Jr."
+   },
+   {
+    "pick": 5,
+    "team": "Charlotte Hornets",
+    "player": "Ivan Kharchenkov"
+   },
+   {
+    "pick": 6,
+    "team": "Houston Rockets",
+    "player": "Bruce Branch III"
+   },
+   {
+    "pick": 7,
+    "team": "Sacramento Kings",
+    "player": "Stefan Joksimovic"
+   },
+   {
+    "pick": 8,
+    "team": "Memphis Grizzlies",
+    "player": "Alijah Arenas"
+   },
+   {
+    "pick": 9,
+    "team": "Houston Rockets",
+    "player": "Braylon Mullins"
+   },
+   {
+    "pick": 10,
+    "team": "Chicago Bulls",
+    "player": "Motiejus Krivas"
+   },
+   {
+    "pick": 11,
+    "team": "Atlanta Hawks",
+    "player": "Amari Allen"
+   },
+   {
+    "pick": 12,
+    "team": "Oklahoma City Thunder",
+    "player": "Thomas Haugh"
+   },
+   {
+    "pick": 13,
+    "team": "Utah Jazz",
+    "player": "Patrick Ngongba II"
+   },
+   {
+    "pick": 14,
+    "team": "LA Clippers",
+    "player": "Colben Landrew"
+   },
+   {
+    "pick": 15,
+    "team": "Oklahoma City Thunder",
+    "player": "Hugo Yimga-Moukouri"
+   },
+   {
+    "pick": 16,
+    "team": "Toronto Raptors",
+    "player": "Luigi Suigo"
+   },
+   {
+    "pick": 17,
+    "team": "Orlando Magic",
+    "player": "Tyler Tanner"
+   },
+   {
+    "pick": 18,
+    "team": "Boston Celtics",
+    "player": "Tounde Yessoufou"
+   },
+   {
+    "pick": 19,
+    "team": "Brooklyn Nets",
+    "player": "Dash Daniels"
+   },
+   {
+    "pick": 20,
+    "team": "Charlotte Hornets",
+    "player": "Jason Crowe Jr."
+   },
+   {
+    "pick": 21,
+    "team": "Charlotte Hornets",
+    "player": "Andrej Stojakovic"
+   },
+   {
+    "pick": 22,
+    "team": "Detroit Pistons",
+    "player": "Davis Fogle"
+   },
+   {
+    "pick": 23,
+    "team": "San Antonio Spurs",
+    "player": "Malachi Moreno"
+   },
+   {
+    "pick": 24,
+    "team": "Portland Trail Blazers",
+    "player": "Billy Richmond"
+   },
+   {
+    "pick": 25,
+    "team": "Phoenix Suns",
+    "player": "Miles Sadler"
+   },
+   {
+    "pick": 26,
+    "team": "Memphis Grizzlies",
+    "player": "Dylan Mingo"
+   },
+   {
+    "pick": 27,
+    "team": "Brooklyn Nets",
+    "player": "Obinna Ekezie Jr."
+   },
+   {
+    "pick": 28,
+    "team": "Philadelphia 76ers",
+    "player": "David Mirkovic"
+   },
+   {
+    "pick": 29,
+    "team": "Memphis Grizzlies",
+    "player": "Austin Goosby"
+   },
+   {
+    "pick": 30,
+    "team": "Oklahoma City Thunder",
+    "player": "Alex Condon"
+   }
+  ]
+ }
 }

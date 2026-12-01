@@ -182,7 +182,7 @@ def add_seed(per_source, cycle):
     return {c.norm_name(k): v for k, v in seed.get("profiles", {}).items()}
 
 
-MOCK_SOURCES = (("v1", "Cyro & Mikey Mock 1.0"), ("v2", "Cyro & Mikey Mock 2.0"))
+MOCK_SOURCES = (("v1", "Cyro & Mikey Mock 1.0"), ("v2", "Cyro & Mikey Mock 2.0"), ("v3", "Cyro & Mikey Mock 3.0"))
 # Nicknames that must merge into the full name already on the board.
 NAME_ALIASES = {"baba oladotun": "Babatunde Oladotun"}
 # Players the board never shows.

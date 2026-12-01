@@ -274,7 +274,7 @@ function mockHtml(d) {
     const sc = schoolOf(x.player);
     return `<li><span class="pk">${x.pick}</span>${withTeam ? tm(x.team, "nba", nick(x.team)) : ""}<span><b>${esc(x.player)}</b>${sc ? ` <span class="kv">${tm(sc, "college")}</span>` : ""}</span></li>`;
   }).join("")}</ol></div></section>` : "";
-  return block(m.v2, true) + block(m.v1, false);
+  return block(m.v3, true) + block(m.v2, true) + block(m.v1, false);
 }
 async function renderDraft() {
   const d = cache.draft;
@@ -351,10 +351,10 @@ function futurePicks(t) {
     ${d.teams[key].map((r) => `<tr><td class="l"><b>${r.year}</b></td><td class="l">${cell(r.r1)}</td><td class="l">${cell(r.r2)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function mockPicksFor(t) {
-  const m = cache.draft && cache.draft.mocks && cache.draft.mocks.v2; if (!m) return "";
+  const m = cache.draft && cache.draft.mocks && cache.draft.mocks.v3; if (!m) return "";
   const me = logoUrl(t.name, "nba"), mine = m.picks.filter((x) => (me ? logoUrl(x.team, "nba") === me : lkey(x.team) === lkey(t.name)));
-  if (!mine.length) return `${title("Projected " + (cache.draft.cycle || "") + " picks", "Cyro and Mikey mock 2.0")}<div class="list"><div class="row"><span class="kv">No first round picks in this mock</span></div></div>`;
-  return `${title("Projected " + (cache.draft.cycle || "") + " picks", "Cyro and Mikey mock 2.0")}<div class="list">${mine.map((x) => `<div class="row"><span class="rk">${x.pick}</span><div class="main"><div class="t">${esc(x.player)}</div><div class="s">Pick ${x.pick}${(() => { const sc = ((cache.draft.players.find((p) => lkey(p.name) === lkey(x.player)) || {}).profile || {}).school; return sc ? ", " + tm(sc, "college") : ""; })()}</div></div></div>`).join("")}</div>`;
+  if (!mine.length) return `${title("Projected " + (cache.draft.cycle || "") + " picks", "Cyro and Mikey mock 3.0")}<div class="list"><div class="row"><span class="kv">No first round picks in this mock</span></div></div>`;
+  return `${title("Projected " + (cache.draft.cycle || "") + " picks", "Cyro and Mikey mock 3.0")}<div class="list">${mine.map((x) => `<div class="row"><span class="rk">${x.pick}</span><div class="main"><div class="t">${esc(x.player)}</div><div class="s">Pick ${x.pick}${(() => { const sc = ((cache.draft.players.find((p) => lkey(p.name) === lkey(x.player)) || {}).profile || {}).school; return sc ? ", " + tm(sc, "college") : ""; })()}</div></div></div>`).join("")}</div>`;
 }
 async function renderTeams() {
   const d = cache.teams;

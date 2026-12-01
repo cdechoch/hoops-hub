@@ -271,10 +271,10 @@ def test_team_picks_csv():
 def test_cyro_mikey_mocks_join_consensus():
     per = {}
     draft.add_mocks(per, 2027)
-    assert set(per) == {"Cyro & Mikey Mock 1.0", "Cyro & Mikey Mock 2.0"} and per["Cyro & Mikey Mock 2.0"][0] == {"name": "Tyran Stokes", "rank": 1}
+    assert set(per) == {"Cyro & Mikey Mock 1.0", "Cyro & Mikey Mock 2.0", "Cyro & Mikey Mock 3.0"} and per["Cyro & Mikey Mock 2.0"][0] == {"name": "Tyran Stokes", "rank": 1}
     board = draft.aggregate(per, {}, draft.CFG)
     yimga = [e for e in board if e["key"] == "hugo yimga moukouri"][0]
-    assert yimga["ranks"] == {"Cyro & Mikey Mock 1.0": 7, "Cyro & Mikey Mock 2.0": 10}
+    assert yimga["ranks"] == {"Cyro & Mikey Mock 1.0": 7, "Cyro & Mikey Mock 2.0": 10, "Cyro & Mikey Mock 3.0": 15}
 
 
 def test_team_pick_trade_status():
