@@ -14,7 +14,7 @@ A phone app (installable web app) for live NBA scores, Kansas and Miami games, n
 | hourly | top of each hour | leaders, rookies, top 150, teams, salaries on team pages (stats.nba.com first, ESPN if it is blocked) |
 | hourly | top of each hour | HoopsMatic contracts, cap sheets, exceptions, picks |
 | daily | 09:00 UTC | HoopsHype and Spotrac fallbacks if HoopsMatic is unreachable |
-| weekly | first run after Monday 09:00 UTC, and right away when a mock changes | draft board with last week's rank for movement |
+| hourly | with the hourly job, and right away when a mock changes | draft board (movement compares with last week's board) |
 
 A section with no data yet runs its job on the next tick, so a fresh deploy fills every tab on its first run. The app also keeps the last data it saw and paints it the moment you open it, then swaps in fresh data.
 

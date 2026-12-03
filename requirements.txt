@@ -8,3 +8,4 @@ pytrends>=4.9
 scikit-learn>=1.5
 matplotlib>=3.9
 seaborn>=0.13
+html5lib>=1.1

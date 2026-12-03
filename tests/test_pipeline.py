@@ -296,17 +296,21 @@ def test_mocks_merge_names_and_hide_klark():
     assert names.count("Babatunde Oladotun") == 2
 
 
-def test_schedule_never_loses_weekly_or_hourly(monkeypatch):
+def test_schedule_runs_draft_hourly_and_on_mock_change(monkeypatch):
     import datetime as dt, run_all
     monkeypatch.setenv("FORCE", "")
     monkeypatch.setattr(run_all, "draft_inputs", lambda: "x")
     monkeypatch.setattr(run_all, "NEEDS", {})
     utc = dt.timezone.utc
-    mon = dt.datetime(2026, 11, 30, 9, 7, tzinfo=utc)  # Monday, tick arrived 7 minutes late
-    last = {"hourly": "2026-11-30T08:05:00+00:00", "daily": "2026-11-29T09:01:00+00:00", "weekly": "2026-11-23T09:02:00+00:00", "draft_inputs": "x"}
-    assert {"hourly", "daily", "weekly"} <= run_all.due(mon, last)
-    done = dict(last, hourly="2026-11-30T09:08:00+00:00", daily="2026-11-30T09:08:00+00:00", weekly="2026-11-30T09:08:00+00:00")
-    later = run_all.due(dt.datetime(2026, 11, 30, 9, 13, tzinfo=utc), done)
-    assert later == {"live"}
-    assert "weekly" in run_all.due(later_n := dt.datetime(2026, 12, 1, 3, 0, tzinfo=utc), dict(done, weekly="2026-11-23T09:02:00+00:00"))
-    assert "weekly" in run_all.due(later_n, dict(done, draft_inputs="old"))
+    last = {"hourly": "2026-12-03T08:05:00+00:00", "daily": "2026-12-03T09:01:00+00:00", "draft_inputs": "x"}
+    assert {"hourly", "draft"} <= run_all.due(dt.datetime(2026, 12, 3, 9, 7, tzinfo=utc), last)
+    done = dict(last, hourly="2026-12-03T09:08:00+00:00")
+    assert run_all.due(dt.datetime(2026, 12, 3, 9, 13, tzinfo=utc), done) == {"live"}
+    assert "draft" in run_all.due(dt.datetime(2026, 12, 3, 9, 13, tzinfo=utc), dict(done, draft_inputs="old"))
+    assert {"hourly", "draft"} <= run_all.due(dt.datetime(2026, 12, 3, 10, 9, tzinfo=utc), done)
+
+
+def test_sadler_profile_loads():
+    import json
+    p = json.loads((pathlib.Path(__file__).resolve().parent.parent / "config" / "prospect_profiles.json").read_text())["miles sadler"]
+    assert p["school"] == "West Virginia" and p["stats"]["ast"] == 5.3 and p["net"]["total"] == "+8.2" and len(p["net"]["groups"]) == 4

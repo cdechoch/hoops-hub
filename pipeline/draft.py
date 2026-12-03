@@ -22,7 +22,7 @@ def table_players(html):
     """Largest table with a player or name column. Returns ordered rows with profile fields."""
     try:
         tables = pd.read_html(io.StringIO(html))
-    except ValueError:
+    except (ValueError, ImportError):
         return []
     best = []
     for t in tables:
@@ -65,7 +65,10 @@ def fetch_source(src):
     r = c.get(src["url"])
     rows = []
     if r is not None:
-        rows = table_players(r.text) or link_players(r.text)
+        try:
+            rows = table_players(r.text) or link_players(r.text)
+        except Exception as exc:
+            print("draft source failed:", src["name"], exc)
     manual = c.CONFIG / "manual_rankings" / f'{re.sub(r"[^a-z0-9]", "", src["name"].lower())}.csv'
     if not rows and manual.exists():
         rows = [{k: v for k, v in row.items() if v} for row in csv.DictReader(manual.open())]

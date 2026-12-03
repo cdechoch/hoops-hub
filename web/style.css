@@ -239,3 +239,6 @@ span.lg { display: inline-flex; align-items: center; justify-content: center; wi
 details.p.c > summary { flex-wrap: wrap; row-gap: 4px; }
 table.picks td { vertical-align: top; white-space: normal; min-width: 160px; font-size: 13px; }
 table.picks td > div { margin-bottom: 4px; }
+
+.pbody .net { margin: 8px 0; }
+.pbody .net .tbl { margin-top: 6px; }

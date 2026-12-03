@@ -3,7 +3,7 @@
 live    every tick: scores, standings, news, trends, injuries
 hourly  once 55 minutes have passed since the last hourly run: HoopsMatic contracts and cap sheets, league stats (leaders, rookies, teams)
 daily   first tick after 09:00 UTC each day: Spotrac and HoopsHype fallbacks if HoopsMatic is unreachable
-weekly  first tick after Monday 09:00 UTC (also right away when a mock or the board code changes): draft board
+draft   with every hourly run, and right away when a mock or the board code changes: draft board
 FORCE=all runs everything. JOBS=live,daily picks jobs by hand.
 """
 import datetime as dt
@@ -19,7 +19,7 @@ import scores, news, trends, injuries, league, salaries, cap, draft, hoopsmatic,
 
 # A section with no data file yet runs its job right away, so a fresh deploy fills every tab on its first run.
 NEEDS = {"scores": "live", "news": "live", "trends": "live", "injuries": "live", "standings": "live",
-         "leaders": "hourly", "rookies": "hourly", "teams": "hourly", "contracts": "hourly", "cap": "hourly", "draft": "weekly", "logos": "hourly", "team_picks": "hourly"}
+         "leaders": "hourly", "rookies": "hourly", "teams": "hourly", "contracts": "hourly", "cap": "hourly", "draft": "hourly", "logos": "hourly", "team_picks": "hourly"}
 
 
 def last_monday_9(n):
@@ -55,9 +55,8 @@ def due(n=None, last=None):
         jobs.add("hourly")
     if forced or "daily" in manual or (n.hour >= 9 and ago("daily") < n.replace(hour=9, minute=0, second=0, microsecond=0)):
         jobs.add("daily")
-    if (forced or "weekly" in manual or "weekly" in missing or ago("weekly") < last_monday_9(n)
-            or last.get("draft_inputs") != draft_inputs()):
-        jobs.add("weekly")
+    if "hourly" in jobs or "weekly" in manual or last.get("draft_inputs") != draft_inputs():
+        jobs.add("draft")
     jobs.update(manual)
     return jobs
 
@@ -93,9 +92,8 @@ def main():
         for fn in (league.run, logos.run, team_picks.run):
             step(fn)
         done["hourly"] = True
-    if "weekly" in jobs:
+    if "draft" in jobs or "weekly" in jobs:
         if step(draft.run):
-            done["weekly"] = True
             done["draft_inputs"] = draft_inputs()
     last = c.read_state("last_runs", {})
     for k, v in done.items():

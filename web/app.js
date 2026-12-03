@@ -243,6 +243,14 @@ async function renderInjuries() {
 }
 
 /* ---------- Draft ---------- */
+function netHtml(n) {
+  if (!n) return "";
+  const kv = (l, v) => `<span class="kv">${l}: <b>${esc(v)}</b></span>`;
+  const list = (t, a) => `<div class="kv">${t}: ${a.map((x) => `<b>${esc(x[0])}</b> ${esc(x[1])} (${esc(x[2])})`).join(", ")}</div>`;
+  return `<div class="net"><div class="kv"><b>${esc(n.label)}</b></div><div class="facts">${kv("Avg pos", n.avg_pos)}${kv("Off per 100", n.off)}${kv("Def per 100", n.def)}${kv("Usage", n.usage + " pct")}${kv("Self-create", n.self_create + " pct")}${kv("Net pts per 100", n.total + " (" + n.total_pct + " pct)")}${kv("Uniqueness", n.unique + " pct")}</div>
+    ${list("Best at", n.best)}${list("Not their game", n.worst)}
+    <div class="tbl"><table><thead><tr><th class="l">Skill</th><th>Net pts/100</th><th>Pctl</th></tr></thead><tbody>${n.groups.map((g) => `<tr><td class="l" colspan="3"><b>${esc(g.name)}</b></td></tr>` + g.items.map((x) => `<tr><td class="l">${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join("")).join("")}</tbody></table></div></div>`;
+}
 function draftRows(d) {
   const q = ui.dq.trim().toLowerCase();
   let list = d.players.filter((p) => !q || p.name.toLowerCase().includes(q) || String((p.profile || {}).school || "").toLowerCase().includes(q));
@@ -252,14 +260,14 @@ function draftRows(d) {
     const pr = p.profile || {};
     const facts = [["Position", pr.pos], ["School or team", pr.school], ["Class", pr.class], ["Height", pr.height], ["Weight", pr.weight],
       ["Wingspan", pr.wingspan], ["From", pr.hometown]].filter((x) => x[1]).map((x) => `<span class="kv">${x[0]}: <b>${esc(x[1])}</b></span>`).join("");
-    const st = pr.stats ? `<div class="stats">This season: ${pr.stats.pts} pts, ${pr.stats.reb} reb, ${pr.stats.ast} ast, ${pr.stats.fg}% FG, ${pr.stats.tp}% 3P in ${pr.stats.gp} games</div>` : "";
+    const st = pr.stats ? `<div class="stats">This season: ${pr.stats.pts} pts, ${pr.stats.reb} reb, ${pr.stats.ast} ast, ${pr.stats.fg}% FG${pr.stats.tp != null ? `, ${pr.stats.tp}% 3P` : ""} in ${pr.stats.gp} games</div>` : "";
     const srcs = Object.entries(p.ranks).map(([s, r]) => `${esc(s)} #${r}`).join(", ");
     const cb = pr.combine ? Object.entries({ "Height": pr.combine.height_bare, "Wingspan": pr.combine.wingspan, "Reach": pr.combine.reach, "Max vert": pr.combine.max_vert, "Lane": pr.combine.lane, "Sprint": pr.combine.sprint })
       .filter((x) => x[1]).map((x) => `<span class="kv">${x[0]}: <b>${esc(x[1])}</b></span>`).join(" ") : "";
     const intel = (p.intel || []).map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)} <span class="kv">${esc(n.source)}</span></a>`).join("");
     return `<details class="p"><summary><span class="rk" style="width:32px;text-align:right;font-weight:700">${p.rank}</span>
       <span style="flex:1;min-width:0"><b>${esc(p.name)}</b> <span class="kv">${esc(pr.pos || "")}</span> ${pr.school ? `<span class="kv">${tm(pr.school, "college")}</span>` : ""}</span>${mv(p.move)}</summary>
-      <div class="pbody">${pr.note ? `<div class="word">${esc(pr.note)}</div>` : ""}${st}<div class="facts">${facts || '<span class="kv">Profile not available yet</span>'}</div>
+      <div class="pbody">${pr.note ? `<div class="word">${esc(pr.note)}</div>` : ""}${st}${netHtml(pr.net)}<div class="facts">${facts || '<span class="kv">Profile not available yet</span>'}</div>
       <div class="kv">Previous rank: <b>${p.prev || "none"}</b>. Consensus average: <b>${p.avg}</b></div>
       ${cb ? `<div>Combine ${esc(pr.combine.year)}: ${cb}</div>` : ""}
       <div class="kv">Source ranks: ${srcs}</div>${intel ? `<div>${intel}</div>` : ""}</div></details>`;
@@ -278,11 +286,11 @@ function mockHtml(d) {
 }
 async function renderDraft() {
   const d = cache.draft;
-  if (!d) return failed.draft ? empty("Draft board not built yet", "The board is rebuilt every Monday from big boards and mock drafts.") : skeleton();
+  if (!d) return failed.draft ? empty("Draft board not built yet", "The board is rebuilt every hour from big boards and mock drafts.") : skeleton();
   return `<div class="chips"><input id="dq" class="btn" type="search" placeholder="Search prospects or schools" value="${esc(ui.dq)}" aria-label="Search prospects"></div>
     ${title(`${d.label} consensus board`, `${d.players.length} prospects`)}<div id="dlist">${draftRows(d)}</div>
     ${mockHtml(d)}
-    <p class="note">Sources: ${esc(d.sources.join(", "))}. Moves compare with last week's board. The board rebuilds every Monday and adds more prospects as sources publish deeper lists.</p>`;
+    <p class="note">Sources: ${esc(d.sources.join(", "))}. Moves compare with last week's board. The board rebuilds every hour and adds more prospects as sources publish deeper lists.</p>`;
 }
 
 /* ---------- Rookies ---------- */
