@@ -320,3 +320,21 @@ def test_net_pts_cards_parse_several_players():
     assert s["net"]["total"] == "+8.2" and s["net"]["unique"] == "70th" and len(s["net"]["groups"]) == 4
     assert s["net"]["groups"][0]["items"][0] == ["Rim Scoring", "+4.3", "94th"] and s["net"]["worst"][0][0] == "Corner 3s"
     assert t["pos"] == "PF/C" and t["school"] == "Duke" and t["net"]["best"][0][0] == "Passing"
+
+
+def test_espn_falls_back_to_web_host(monkeypatch):
+    import common
+    seen = []
+
+    class R:
+        def __init__(self, code):
+            self.status_code = code
+
+    def fake(u, **kw):
+        seen.append(u)
+        return R(403 if "://site.api." in u else 200)
+
+    monkeypatch.setattr(common.requests, "get", fake)
+    monkeypatch.setattr(common.time, "sleep", lambda s: None)
+    assert common.get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams").status_code == 200
+    assert seen == ["https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams", "https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/teams"]

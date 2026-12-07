@@ -32,18 +32,28 @@ def now_iso():
     return now().isoformat(timespec="seconds")
 
 
+def espn_hosts(url):
+    """ESPN sometimes answers 403 on site.api.espn.com but not on site.web.api.espn.com, so try both."""
+    if "://site.api.espn.com/" in url:
+        return [url, url.replace("://site.api.espn.com/", "://site.web.api.espn.com/")]
+    if "://site.web.api.espn.com/" in url:
+        return [url, url.replace("://site.web.api.espn.com/", "://site.api.espn.com/")]
+    return [url]
+
+
 def get(url, params=None, timeout=25, retries=2, headers=None):
     """GET with small retry. Returns a Response or None."""
     h = dict(HEADERS)
     if headers:
         h.update(headers)
     for attempt in range(retries + 1):
-        try:
-            r = requests.get(url, params=params, headers=h, timeout=timeout)
-            if r.status_code == 200:
-                return r
-        except requests.RequestException:
-            pass
+        for u in espn_hosts(url):
+            try:
+                r = requests.get(u, params=params, headers=h, timeout=timeout)
+                if r.status_code == 200:
+                    return r
+            except requests.RequestException:
+                pass
         time.sleep(1.5 * (attempt + 1))
     return None
 
