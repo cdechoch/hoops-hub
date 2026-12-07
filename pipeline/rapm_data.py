@@ -95,6 +95,21 @@ def parse_game(summary):
     poss_by = {"home": 0, "away": 0}
     cur = {"off": None, "pts": 0, "snap": None, "acted": False, "done_made": False}
 
+    pend = {"home": (set(), set()), "away": (set(), set())}
+
+    def flush():
+        """Apply a run of substitutions together, so two swaps recorded in the wrong order still add up."""
+        for sd, (ins, outs) in pend.items():
+            net_in, net_out = ins - outs, outs - ins
+            if net_in or net_out:
+                if not net_out <= sets[sd]:
+                    raise Skip("substitution out of sync")
+                sets[sd] = (sets[sd] - net_out) | net_in
+                if len(sets[sd]) != 5:
+                    raise Skip("lineup lost track")
+            ins.clear()
+            outs.clear()
+
     def snap():
         return (tuple(sorted(sets["home"])), tuple(sorted(sets["away"])))
 
@@ -126,16 +141,12 @@ def parse_game(summary):
         m = re.match(r"^(.*?) enters the game for (.*?)$", text.strip(), re.I)
         if m:
             a_in, a_out = by_name.get(norm(m.group(1))), by_name.get(norm(m.group(2)))
-            if not a_in or not a_out:
+            if not a_in or not a_out or a_in[1] != a_out[1]:
                 raise Skip("unknown substitution name")
-            s = a_out[1]
-            if a_out[0] not in sets[s]:
-                raise Skip("substitution out of sync")
-            sets[s].discard(a_out[0])
-            sets[s].add(a_in[0])
-            if len(sets[s]) != 5:
-                raise Skip("lineup lost track")
+            pend[a_out[1]][0].add(a_in[0])
+            pend[a_out[1]][1].add(a_out[0])
             continue
+        flush()
 
         # a made shot ends the possession unless a free throw for the same team follows (and one)
         is_ft = "free throw" in low or "free throw" in ttype
@@ -186,6 +197,7 @@ def parse_game(summary):
                 begin(side)
                 end()
             continue
+    flush()
     end()
 
     for s in ("home", "away"):

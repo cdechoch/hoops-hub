@@ -440,3 +440,13 @@ def test_rapm_recovers_planted_effects():
     est = np.array([res["off"][i] - res["def"][i] * 0 for i in range(len(res["ids"]))])
     tru = np.array([true_off[p] for p in res["ids"]])
     assert np.corrcoef(est, tru)[0, 1] > 0.6
+
+
+def test_substitutions_recorded_out_of_order_still_work():
+    import rapm_data
+    summary, poss, score = _fake_game(3)
+    mk = lambda t: {"id": "x", "text": t, "type": {"text": "Substitution"}, "team": {"id": "1"}, "shootingPlay": False, "scoringPlay": False, "scoreValue": 0}
+    # h1 comes out for h6 and goes back in, but the feed lists the return first
+    summary["plays"][0:0] = [mk("Player h1 enters the game for Player h6"), mk("Player h6 enters the game for Player h1")]
+    stints, _, _ = rapm_data.parse_game(summary)
+    assert all(len(s[0]) == 5 for s in stints) and sum(x[3] for x in stints if x[2] == 1) == poss["home"]
