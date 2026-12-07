@@ -302,12 +302,14 @@ def test_schedule_runs_draft_hourly_and_on_mock_change(monkeypatch):
     monkeypatch.setattr(run_all, "draft_inputs", lambda: "x")
     monkeypatch.setattr(run_all, "NEEDS", {})
     utc = dt.timezone.utc
-    last = {"hourly": "2026-12-03T08:05:00+00:00", "daily": "2026-12-03T09:01:00+00:00", "draft_inputs": "x"}
+    last = {"hourly": "2026-12-03T08:05:00+00:00", "daily": "2026-12-03T09:01:00+00:00", "draft_inputs": "x", "rapm_fit": "2026-12-03T06:00:00+00:00"}
     assert {"hourly", "draft"} <= run_all.due(dt.datetime(2026, 12, 3, 9, 7, tzinfo=utc), last)
     done = dict(last, hourly="2026-12-03T09:08:00+00:00")
     assert run_all.due(dt.datetime(2026, 12, 3, 9, 13, tzinfo=utc), done) == {"live"}
     assert "draft" in run_all.due(dt.datetime(2026, 12, 3, 9, 13, tzinfo=utc), dict(done, draft_inputs="old"))
     assert {"hourly", "draft"} <= run_all.due(dt.datetime(2026, 12, 3, 10, 9, tzinfo=utc), done)
+    assert "rapm" not in run_all.due(dt.datetime(2026, 12, 3, 9, 13, tzinfo=utc), done)
+    assert "rapm" in run_all.due(dt.datetime(2026, 12, 3, 18, 7, tzinfo=utc), done)
 
 
 def test_net_pts_cards_parse_several_players():
@@ -338,3 +340,103 @@ def test_espn_falls_back_to_web_host(monkeypatch):
     monkeypatch.setattr(common.time, "sleep", lambda s: None)
     assert common.get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams").status_code == 200
     assert seen == ["https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams", "https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/teams"]
+
+
+def _fake_game(seed=1):
+    """An ESPN style summary built from a simulated game, so the possession logic can be checked end to end."""
+    import random
+    r = random.Random(seed)
+    home = [f"h{i}" for i in range(1, 9)]
+    away = [f"a{i}" for i in range(1, 9)]
+    name = {p: f"Player {p}" for p in home + away}
+    on = {"home": home[:5], "away": away[:5]}
+    bench = {"home": home[5:], "away": away[5:]}
+    tid = {"home": "1", "away": "2"}
+    plays, score, poss, seq = [], {"home": 0, "away": 0}, {"home": 0, "away": 0}, [0]
+
+    def add(text, side=None, ttype="", shoot=False, scoring=False, val=0):
+        seq[0] += 1
+        plays.append({"id": str(seq[0]), "text": text, "type": {"text": ttype}, "team": {"id": tid[side]} if side else None,
+                      "shootingPlay": shoot, "scoringPlay": scoring, "scoreValue": val})
+
+    off = "home"
+    for period in range(4):
+        for _ in range(55):
+            dfn = "away" if off == "home" else "home"
+            poss[off] += 1
+            if r.random() < 0.15:
+                s = r.choice(["home", "away"])
+                out, inn = r.choice(on[s]), bench[s][0]
+                on[s].remove(out); on[s].append(inn); bench[s].remove(inn); bench[s].append(out)
+                add(f"{name[inn]} enters the game for {name[out]}", s, "Substitution")
+            shooter = name[r.choice(on[off])]
+            roll = r.random()
+            if roll < 0.18:
+                add(f"{shooter} bad pass", off, "Bad Pass Turnover")
+            elif roll < 0.55:
+                v = r.choice([2, 3])
+                add(f"{shooter} makes {v} point shot", off, "Jump Shot", True, True, v)
+                score[off] += v
+                if r.random() < 0.1:
+                    add(f"{shooter} makes free throw 1 of 1", off, "Free Throw", True, True, 1)
+                    score[off] += 1
+            elif roll < 0.8:
+                add(f"{shooter} misses jumper", off, "Jump Shot", True)
+                add(f"{name[r.choice(on[dfn])]} defensive rebound", dfn, "Defensive Rebound")
+            else:
+                made1, made2 = r.random() < 0.75, r.random() < 0.75
+                add(f"{shooter} makes free throw 1 of 2" if made1 else f"{shooter} misses free throw 1 of 2", off, "Free Throw", True, made1, 1 if made1 else 0)
+                add(f"{shooter} makes free throw 2 of 2" if made2 else f"{shooter} misses free throw 2 of 2", off, "Free Throw", True, made2, 1 if made2 else 0)
+                score[off] += int(made1) + int(made2)
+                if not made2:
+                    add(f"{name[r.choice(on[dfn])]} defensive rebound", dfn, "Defensive Rebound")
+            off = dfn
+        add("End of the period", None, "End Period")
+    starters = {"home": home[:5], "away": away[:5]}
+
+    def box(side):
+        return {"team": {"id": tid[side]}, "statistics": [{"athletes": [
+            {"athlete": {"id": p, "displayName": name[p]}, "starter": p in starters[side]} for p in (home if side == "home" else away)]}]}
+
+    comp = {"competitors": [{"homeAway": "home", "score": str(score["home"]), "team": {"id": "1", "displayName": "Home Team"}},
+                            {"homeAway": "away", "score": str(score["away"]), "team": {"id": "2", "displayName": "Away Team"}}]}
+    return {"header": {"competitions": [comp]}, "boxscore": {"players": [box("home"), box("away")]}, "plays": plays}, poss, score
+
+
+def test_play_by_play_to_possessions():
+    import rapm_data
+    summary, poss, score = _fake_game()
+    stints, players, names = rapm_data.parse_game(summary)
+    assert sum(s[3] for s in stints if s[2] == 1) == poss["home"] and sum(s[3] for s in stints if s[2] == 0) == poss["away"]
+    assert sum(s[4] for s in stints if s[2] == 1) == score["home"] and sum(s[4] for s in stints if s[2] == 0) == score["away"]
+    assert all(len(s[0]) == 5 and len(s[1]) == 5 for s in stints) and len(players) == 16
+
+
+def test_game_with_wrong_final_score_is_skipped_not_kept():
+    import pytest, rapm_data
+    summary, _, _ = _fake_game(2)
+    summary["header"]["competitions"][0]["competitors"][0]["score"] = "999"
+    with pytest.raises(rapm_data.Skip):
+        rapm_data.parse_game(summary)
+
+
+def test_rapm_recovers_planted_effects():
+    import random, numpy as np, rapm
+    r = random.Random(5)
+    ids = [f"p{i}" for i in range(30)]
+    true_off = {p: r.gauss(0, 3) for p in ids}
+    true_def = {p: r.gauss(0, 3) for p in ids}
+    games = {}
+    for g in range(120):
+        rows = []
+        for _ in range(60):
+            h = r.sample(ids, 5)
+            a = r.sample([p for p in ids if p not in h], 5)
+            off_home = r.random() < 0.5
+            o, d = (h, a) if off_home else (a, h)
+            rows.append([h, a, 1 if off_home else 0, 40, int(40 * (110 + 0.2 * (sum(true_off[p] for p in o) - sum(true_def[p] for p in d))) / 100)])
+        games[f"g{g}"] = rows
+    res = rapm.fit(games, alphas=(500, 2000))
+    est = np.array([res["off"][i] - res["def"][i] * 0 for i in range(len(res["ids"]))])
+    tru = np.array([true_off[p] for p in res["ids"]])
+    assert np.corrcoef(est, tru)[0, 1] > 0.6

@@ -95,3 +95,10 @@ Contracts come from `config/contracts_raw.txt`: on hoopsmatic.com/contracts pres
 ## Net Pts player cards
 
 Paste player explainer pages (name, "Avg Pos" card, skill percentiles, best at, not their game) into `config/net_pts_raw.txt`, one player after another. Each hourly run turns them into the skill block on that prospect's Draft row and fills position, class and height. Live ESPN stats stay when ESPN has the player; the pasted line is the fallback. Editing the file rebuilds the board on the next run.
+
+## RAPM impact ratings
+
+- `pipeline/rapm_data.py` collects ESPN play by play for every final regular season NBA game and turns it into lineup possessions. It runs with the hourly jobs, handles up to 60 games per run with a pause between requests, and stops at a 170 second budget so it never times out. It keeps going the next hour until every game is in.
+- Safeguards: each game is tracked by id (todo, ok, error, skipped). The last 3 days and then the whole season are rescanned daily. A failed game is retried up to 5 times. A game is kept only when lineups stay at 5 players and the points add up to the final score. The run log prints one line like `rapm games: {'ok': 120, 'todo': 30} ... problems: none`.
+- `pipeline/rapm.py` fits the ridge regression every 12 hours and writes `rapm.json`. The Impact tab, the RAPM mode under Leaders and the RAPM column on team pages read it.
+- State is saved as `_state/rapm_state.json.gz` on the published site and restored each run.

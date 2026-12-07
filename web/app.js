@@ -4,11 +4,11 @@
 
 const TABS = [
   ["live", "Live"], ["standings", "Standings"], ["trending", "Trending"], ["news", "News"], ["injuries", "Injuries"],
-  ["draft", "Draft"], ["rookies", "Rookies"], ["leaders", "Leaders"], ["teams", "Teams"], ["contracts", "Contracts"], ["cap", "Cap"],
+  ["draft", "Draft"], ["rookies", "Rookies"], ["leaders", "Leaders"], ["impact", "Impact"], ["teams", "Teams"], ["contracts", "Contracts"], ["cap", "Cap"],
 ];
 const DATA_FOR = {
   live: ["scores"], standings: ["standings"], trending: ["trends"], news: ["news"], injuries: ["injuries"], draft: ["draft"],
-  rookies: ["rookies"], leaders: ["leaders"], teams: ["teams", "team_picks"], contracts: ["contracts"], cap: ["cap"],
+  rookies: ["rookies"], leaders: ["leaders", "rapm"], impact: ["rapm"], teams: ["teams", "team_picks", "rapm"], contracts: ["contracts"], cap: ["cap"],
 };
 const ALL_DATA = [...new Set(Object.values(DATA_FOR).flat())];
 const REFRESH_MS = 60 * 1000;
@@ -308,13 +308,42 @@ async function renderRookies() {
     <p class="note">The top 15 ranks a per game impact index (points, rebounds, assists, steals, blocks, turnovers, shooting). Updated hourly.</p>`;
 }
 
+/* ---------- Impact (RAPM) ---------- */
+const sg = (v) => (v > 0 ? "+" : "") + Number(v).toFixed(1);
+const RAPM_BY = new WeakMap();
+const rapmOf = (name) => { const d = cache.rapm; if (!d) return null; if (!RAPM_BY.has(d)) RAPM_BY.set(d, Object.fromEntries(d.players.map((p) => [lkey(p.name), p]))); return RAPM_BY.get(d)[lkey(name)] || null; };
+function impactRows(d) {
+  const q = (ui.iq || "").trim().toLowerCase(), minp = Number(ui.iMin), key = ui.iSort;
+  const list = d.players.filter((p) => p.poss >= minp && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase().includes(q))).sort((a, b) => b[key] - a[key]);
+  const body = list.slice(0, 150).map((p, i) => `<tr><td class="l"><b>${i + 1}.</b> ${esc(p.name)} <span class="kv">${tm(p.team, "nba")}</span></td>
+    <td>${sg(p.off)}</td><td>${sg(p.def)}</td><td><b>${sg(p.total)}</b></td><td>${p.poss}</td></tr>`).join("");
+  return body ? `<div class="tbl"><table class="sticky1"><thead><tr><th class="l">Player</th><th>Off</th><th>Def</th><th>Total</th><th>Poss</th></tr></thead><tbody>${body}</tbody></table></div>`
+    + (list.length > 150 ? `<p class="note">Showing the top 150 of ${list.length}. Search to find anyone.</p>` : "") : empty("No players match", "Try a lower possession minimum or another name.");
+}
+async function renderImpact() {
+  const d = cache.rapm;
+  if (!d) return failed.rapm ? empty("Impact ratings are not built yet", "The ratings need enough games from ESPN play by play. They appear after the first fit, which happens within a day of the first full data run.") : skeleton();
+  ui.iSort = ui.iSort || "total"; ui.iMin = ui.iMin || 500;
+  const sort = [["total", "Total"], ["off", "Offense"], ["def", "Defense"]].map(([k, l]) => `<button class="btn" data-act="iSort" data-v="${k}" aria-pressed="${ui.iSort === k}">${l}</button>`).join("");
+  const mins = [[100, "100+"], [500, "500+"], [1000, "1000+"], [2000, "2000+"]].map(([k, l]) => `<button class="btn" data-act="iMin" data-v="${k}" aria-pressed="${Number(ui.iMin) === k}">${l} poss</button>`).join("");
+  return `<div class="chips"><input id="iq" class="btn" type="search" placeholder="Search players or teams" value="${esc(ui.iq || "")}" aria-label="Search players">${sort}${mins}</div>
+    ${title("RAPM impact, " + d.season, d.games + " games")}<div id="ilist">${impactRows(d)}</div>
+    <p class="note">Points per 100 possessions a player adds compared with an average player, after adjusting for teammates and opponents (regularized adjusted plus-minus). Off is offense, Def is defense, Total is both. Built from ESPN play by play and refit every 12 hours. Early in the season the numbers are noisy, so use the possession filter. Updated ${esc(String(d.fitted || "").slice(0, 16).replace("T", " "))} UTC.</p>`;
+}
+
 /* ---------- Leaders ---------- */
 const CAT_NAMES = { PTS: "Points", REB: "Rebounds", AST: "Assists", STL: "Steals", BLK: "Blocks", FG3M: "3-pointers made",
   FG_PCT: "FG%", FG3_PCT: "3P%", FT_PCT: "FT%", TOV: "Turnovers", MIN: "Minutes", FGM: "Field goals made", FTM: "Free throws made" };
 async function renderLeaders() {
   const d = cache.leaders;
-  const modes = [["perGame", "Per game"], ["totals", "Totals"], ["pos", "By position"], ["top150", "Top 150"]]
+  const modes = [["perGame", "Per game"], ["totals", "Totals"], ["pos", "By position"], ["top150", "Top 150"], ["rapm", "RAPM"]]
     .map(([k, l]) => `<button class="btn" data-act="leaderMode" data-v="${k}" aria-pressed="${ui.leaderMode === k}">${l}</button>`).join("");
+  if (ui.leaderMode === "rapm") {
+    const r = cache.rapm, rows = r ? r.players.filter((p) => p.poss >= 500).slice(0, 25) : [];
+    return `<div class="chips">${modes}</div>` + (rows.length ? `<div class="list">${rows.map((p, i) => `<div class="row"><span class="rk">${i + 1}</span>
+      <div class="main"><div class="t">${esc(p.name)}</div><div class="s">${tm(p.team, "nba")} <span class="kv">Off ${sg(p.off)}, Def ${sg(p.def)}</span></div></div><div class="end">${sg(p.total)}</div></div>`).join("")}</div>
+      <p class="note">RAPM total per 100 possessions, players with 500 or more possessions. See the Impact tab for everyone.</p>` : empty("No RAPM yet", "Ratings appear once enough games are collected."));
+  }
   if (!d) return `<div class="chips">${modes}</div>` + (failed.leaders ? empty("No leaderboards yet", "Leaderboards refresh hourly.") : skeleton());
   if (ui.leaderMode === "perGame" || ui.leaderMode === "totals") {
     const set = d[ui.leaderMode], cats = Object.keys(set);
@@ -381,8 +410,8 @@ async function renderTeams() {
     <div class="rec">${esc(t.w)}-${esc(t.l)}</div></div>
     ${title("Team stats")}${stats(t.stats, N)}
     ${title("What opponents do against them")}${stats(t.opp, N)}
-    ${title("Players and salaries", t.players.length + " players")}<div class="tbl"><table class="sticky1"><thead><tr><th class="l">Player</th><th>Pos</th><th>Ht</th><th>Wt</th><th>Salary</th><th>Thru</th><th>GP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>
-    ${t.players.map((p) => `<tr><td class="l"><b>${esc(p.name)}</b></td><td>${esc(p.pos || "")}</td><td>${esc(p.ht || "")}</td><td>${p.wt || ""}</td><td>${money(p.salary)}</td><td>${esc(p.contract_end || "")}${p.option ? " (" + esc(p.option) + ")" : ""}</td><td>${p.gp}</td><td>${p.min}</td><td>${p.pts}</td><td>${p.reb}</td><td>${p.ast}</td></tr>`).join("")}</tbody></table></div>
+    ${title("Players and salaries", t.players.length + " players")}<div class="tbl"><table class="sticky1"><thead><tr><th class="l">Player</th><th>Pos</th><th>Ht</th><th>Wt</th><th>Salary</th><th>Thru</th><th>GP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>RAPM</th></tr></thead><tbody>
+    ${t.players.map((p) => `<tr><td class="l"><b>${esc(p.name)}</b></td><td>${esc(p.pos || "")}</td><td>${esc(p.ht || "")}</td><td>${p.wt || ""}</td><td>${money(p.salary)}</td><td>${esc(p.contract_end || "")}${p.option ? " (" + esc(p.option) + ")" : ""}</td><td>${p.gp}</td><td>${p.min}</td><td>${p.pts}</td><td>${p.reb}</td><td>${p.ast}</td><td>${(() => { const r = rapmOf(p.name); return r && r.poss >= 200 ? sg(r.total) : ""; })()}</td></tr>`).join("")}</tbody></table></div>
     ${mockPicksFor(t)}${futurePicks(t)}${tradeLists(t, pk(t.picks.tradable), pk(t.picks.locked))}`;
 }
 
@@ -458,7 +487,7 @@ async function renderCap() {
 
 /* ---------- Shell ---------- */
 const RENDER = { live: renderLive, standings: renderStandings, trending: renderTrending, news: renderNews, injuries: renderInjuries, draft: renderDraft,
-  rookies: renderRookies, leaders: renderLeaders, teams: renderTeams, contracts: renderContracts, cap: renderCap };
+  rookies: renderRookies, leaders: renderLeaders, impact: renderImpact, teams: renderTeams, contracts: renderContracts, cap: renderCap };
 
 function drawTabs() {
   tabsEl.innerHTML = TABS.map(([k, l]) => `<button class="tab" role="tab" id="tab-${k}" data-tab="${k}" aria-selected="${ui.tab === k}">${l}</button>`).join("");
@@ -541,6 +570,10 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "q") {
     ui.q = e.target.value; ui.cMore = 60;
     const box = document.getElementById("clist"); if (box && cache.contracts) box.innerHTML = contractRows(cache.contracts);
+  }
+  if (e.target.id === "iq") {
+    ui.iq = e.target.value;
+    const box = document.getElementById("ilist"); if (box && cache.rapm) box.innerHTML = impactRows(cache.rapm);
   }
   if (e.target.id === "dq") {
     ui.dq = e.target.value; ui.dMore = 50;

@@ -14,7 +14,7 @@ import sys
 import traceback
 
 import common as c
-import scores, news, trends, injuries, league, salaries, cap, draft, hoopsmatic, standings, logos, team_picks
+import scores, news, trends, injuries, league, salaries, cap, draft, hoopsmatic, standings, logos, team_picks, rapm_data, rapm
 
 
 # A section with no data file yet runs its job right away, so a fresh deploy fills every tab on its first run.
@@ -57,6 +57,9 @@ def due(n=None, last=None):
         jobs.add("daily")
     if "hourly" in jobs or "weekly" in manual or last.get("draft_inputs") != draft_inputs():
         jobs.add("draft")
+    # RAPM needs the whole season, so it is refit every 12 hours. Game collection runs hourly with the other hourly jobs.
+    if forced or "rapm" in manual or n - ago("rapm_fit") >= dt.timedelta(hours=12) or ("hourly" in jobs and not (c.DATA / "rapm.json").exists()):
+        jobs.add("rapm")
     jobs.update(manual)
     return jobs
 
@@ -89,9 +92,12 @@ def main():
             step(cap.run)
         done["daily"] = True
     if "hourly" in jobs:
-        for fn in (league.run, logos.run, team_picks.run):
+        for fn in (league.run, logos.run, team_picks.run, rapm_data.run):
             step(fn)
         done["hourly"] = True
+    if "rapm" in jobs:
+        if step(rapm.run):
+            done["rapm_fit"] = True
     if "draft" in jobs or "weekly" in jobs:
         if step(draft.run):
             done["draft_inputs"] = draft_inputs()
