@@ -31,7 +31,7 @@ def last_monday_9(n):
 def draft_inputs():
     """Fingerprint of everything that shapes the draft board, so editing a mock or the board code rebuilds it at once."""
     h = hashlib.md5()
-    for p in (c.CONFIG / "cyro_mocks.json", c.CONFIG / "draft_seed.json", pathlib.Path(draft.__file__)):
+    for p in (c.CONFIG / "cyro_mocks.json", c.CONFIG / "draft_seed.json", c.CONFIG / "net_pts_raw.txt", pathlib.Path(draft.__file__)):
         h.update(p.read_bytes() if p.exists() else b"")
     return h.hexdigest()
 

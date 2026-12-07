@@ -91,3 +91,7 @@ The look is an early 2000s sports portal: pinstripe page, brushed metal header, 
 GitHub's servers can be blocked by hoopsmatic.com. Run `scripts/sync_hoopsmatic.sh` on your Mac (it downloads the sheets from your own connection and pushes them), then re-run the workflow.
 Future draft picks (RealGM) come from `config/team_picks_raw.txt`: copy the whole page, then run `scripts/paste_picks.sh`.
 Contracts come from `config/contracts_raw.txt`: on hoopsmatic.com/contracts press Cmd+A, Cmd+C, then run `pbpaste > config/contracts_raw.txt`, commit and push.
+
+## Net Pts player cards
+
+Paste player explainer pages (name, "Avg Pos" card, skill percentiles, best at, not their game) into `config/net_pts_raw.txt`, one player after another. Each hourly run turns them into the skill block on that prospect's Draft row and fills position, class and height. Live ESPN stats stay when ESPN has the player; the pasted line is the fallback. Editing the file rebuilds the board on the next run.

@@ -7,6 +7,7 @@ import pandas as pd
 from bs4 import BeautifulSoup
 
 import common as c
+import net_pts
 import excel_import
 import espn_stats
 
@@ -253,6 +254,7 @@ def run():
     bio = excel_import.load_bio()
     news = c.read_data("news", {"items": []})["items"]
     college = college_stats()
+    netpts = net_pts.load()
     players = []
     for i, e in enumerate(board, 1):
         pr = dict(e["profile"])
@@ -274,6 +276,11 @@ def run():
         if college.get(e["key"]):
             pr["stats"] = college[e["key"]]
         pr.update(profiles.get(e["key"], {}))
+        for k, v in netpts.get(e["key"], {}).items():  # pasted Net Pts cards fill gaps; live ESPN stats stay
+            if k == "net":
+                pr[k] = v
+            else:
+                pr.setdefault(k, v)
         intel = [
             {"title": n["title"], "url": n["url"], "source": n["source"]}
             for n in news if e["key"] in c.norm_name(n["title"])

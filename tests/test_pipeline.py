@@ -310,7 +310,13 @@ def test_schedule_runs_draft_hourly_and_on_mock_change(monkeypatch):
     assert {"hourly", "draft"} <= run_all.due(dt.datetime(2026, 12, 3, 10, 9, tzinfo=utc), done)
 
 
-def test_sadler_profile_loads():
-    import json
-    p = json.loads((pathlib.Path(__file__).resolve().parent.parent / "config" / "prospect_profiles.json").read_text())["miles sadler"]
-    assert p["school"] == "West Virginia" and p["stats"]["ast"] == 5.3 and p["net"]["total"] == "+8.2" and len(p["net"]["groups"]) == 4
+def test_net_pts_cards_parse_several_players():
+    import net_pts
+    raw = (pathlib.Path(__file__).resolve().parent.parent / "config" / "net_pts_raw.txt").read_text(encoding="utf-8")
+    two = raw + "\n\n" + raw.replace("Miles Sadler", "Test Player").replace("West Virginia", "Duke").replace("Avg Pos\n1.0", "Avg Pos\n4.6")
+    got = net_pts.parse(two)
+    s, t = got["miles sadler"], got["test player"]
+    assert s["pos"] == "PG" and s["school"] == "West Virginia" and s["stats"]["ast"] == 5.3 and s["stats"]["min"] == 28.7
+    assert s["net"]["total"] == "+8.2" and s["net"]["unique"] == "70th" and len(s["net"]["groups"]) == 4
+    assert s["net"]["groups"][0]["items"][0] == ["Rim Scoring", "+4.3", "94th"] and s["net"]["worst"][0][0] == "Corner 3s"
+    assert t["pos"] == "PF/C" and t["school"] == "Duke" and t["net"]["best"][0][0] == "Passing"
