@@ -450,3 +450,42 @@ def test_substitutions_recorded_out_of_order_still_work():
     summary["plays"][0:0] = [mk("Player h1 enters the game for Player h6"), mk("Player h6 enters the game for Player h1")]
     stints, _, _ = rapm_data.parse_game(summary)
     assert all(len(s[0]) == 5 for s in stints) and sum(x[3] for x in stints if x[2] == 1) == poss["home"]
+
+
+def test_foreign_news_is_translated_labelled_and_cached(tmp_path, monkeypatch):
+    import translate
+    store = {}
+    monkeypatch.setattr(translate.c, "read_state", lambda n, d=None: store.get(n, d))
+    monkeypatch.setattr(translate.c, "write_state", lambda n, o: store.__setitem__(n, o))
+    calls = []
+
+    def fake(text, lang):
+        calls.append(text)
+        return "Wembanyama scores 40"
+
+    items = [{"id": "a", "title": "Wembanyama marque 40", "source": "BasketUSA", "published": "2026-12-09T10:00:00+00:00", "summary": "x" * 50},
+             {"id": "b", "title": "Plain English", "source": "ESPN", "published": "2026-12-09T09:00:00+00:00", "summary": ""}]
+    translate.apply(items, {"BasketUSA": ("fr", "France")}, translator=fake)
+    assert items[0]["title"] == "Wembanyama scores 40 (French, France)"
+    assert items[0]["title_orig"] == "Wembanyama marque 40" and items[0]["translated"] is True
+    assert items[1]["title"] == "Plain English"
+    again = [{"id": "a", "title": "Wembanyama marque 40", "source": "BasketUSA", "published": "2026-12-09T10:00:00+00:00", "summary": ""}]
+    translate.apply(again, {"BasketUSA": ("fr", "France")}, translator=fake)
+    assert len(calls) == 1 and again[0]["title"].startswith("Wembanyama scores 40")
+
+
+def test_translation_failure_keeps_label_and_retries(monkeypatch):
+    import translate
+    store = {}
+    monkeypatch.setattr(translate.c, "read_state", lambda n, d=None: store.get(n, d))
+    monkeypatch.setattr(translate.c, "write_state", lambda n, o: store.__setitem__(n, o))
+    items = [{"id": "z", "title": "Titre", "source": "Krepsinis.net", "published": "2026-12-09T10:00:00+00:00", "summary": "blurb"}]
+    translate.apply(items, {"Krepsinis.net": ("lt", "Lithuania")}, translator=lambda t, l: None)
+    assert items[0]["title"] == "Titre (Lithuanian, Lithuania)" and items[0]["translated"] is False
+    assert "z" not in store["translations"]["items"]
+
+
+def test_extra_player_stats_default_to_zero():
+    import league
+    out = league.extra({"FGM": 5.26, "FGA": 11.0})
+    assert out["fgm"] == 5.3 and out["tpa"] == 0.0 and out["pf"] == 0.0

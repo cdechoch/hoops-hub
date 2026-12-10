@@ -48,7 +48,7 @@ jobs:
             for f in scores news trends injuries standings draft rookies leaders teams cap contracts logos team_picks rapm; do
               curl -fsS "$SITE/data/$f.json" -o "web/data/$f.json" || true
             done
-            for f in prev_scores seen_news prev_trend draft_ranks salaries roster_flags picks_owned hm_draft last_runs; do
+            for f in prev_scores seen_news prev_trend draft_ranks salaries roster_flags picks_owned hm_draft last_runs translations summaries; do
               curl -fsS "$SITE/data/_state/$f.json" -o "web/data/_state/$f.json" || true
             done
             curl -fsS "$SITE/data/_state/rapm_state.json.gz" -o "web/data/_state/rapm_state.json.gz" || true
@@ -58,6 +58,7 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           HOOPSMATIC_KEY: ${{ secrets.HOOPSMATIC_KEY }}
+          MYMEMORY_EMAIL: ${{ vars.MYMEMORY_EMAIL }}
           FORCE: ${{ (github.event_name == 'workflow_dispatch' && inputs.force_all) && 'all' || '' }}
         run: python pipeline/run_all.py
 

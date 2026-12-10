@@ -10,6 +10,7 @@ import feedparser
 from bs4 import BeautifulSoup
 
 import common as c
+import translate
 
 # kind "ball": the feed covers basketball only. kind "wide": a general sports feed, filtered to basketball.
 FEEDS = {
@@ -79,6 +80,18 @@ FEEDS = {
     "NZ Herald": ("https://www.nzherald.co.nz/arc/outboundfeeds/rss/section/sport/basketball/?outputType=xml", "ball"),
     "Basketball Australia": ("https://australia.basketball/news/feed", "ball"),
     "The Pick and Roll": ("https://pickandroll.com.au/feed", "ball"),
+    # Foreign language, translated to English (see FOREIGN)
+    "BasketSession": ("https://www.basketsession.com/feed/", "ball"),
+    "BasketUSA": ("https://www.basketusa.com/feed/", "ball"),
+    "Krepsinis.net": ("https://www.krepsinis.net/rss", "ball"),
+    "Marca Baloncesto": ("https://e00-marca.uecdn.es/rss/baloncesto/nba.xml", "ball"),
+    "Mundo Deportivo Baloncesto": ("https://www.mundodeportivo.com/rss/baloncesto", "ball"),
+    "Gazzetta Basket": ("https://www.gazzetta.it/rss/basket.xml", "ball"),
+}
+# source -> (language code, country of origin). Stories from these feeds are translated and labelled.
+FOREIGN = {
+    "BasketSession": ("fr", "France"), "BasketUSA": ("fr", "France"), "Krepsinis.net": ("lt", "Lithuania"),
+    "Marca Baloncesto": ("es", "Spain"), "Mundo Deportivo Baloncesto": ("es", "Spain"), "Gazzetta Basket": ("it", "Italy"),
 }
 REDDIT = [("r/nba", "https://www.reddit.com/r/nba/hot.json"), ("r/nba new", "https://www.reddit.com/r/nba/new.json")]
 STOP = set("the a an of to in for and on at with is as by from after will vs his her their says report reports".split())
@@ -261,6 +274,10 @@ def run():
     unique.sort(key=lambda i: i["published"], reverse=True)
     unique = unique[:400]
     fill_summaries(unique[:80])
+    try:
+        translate.apply(unique, FOREIGN)
+    except Exception as exc:  # translation must never block the news feed
+        print("translation failed:", exc)
 
     old = c.read_state("seen_news", [])
     fresh = [i for i in unique if i["id"] not in old and i["hot"] >= 20][:3]

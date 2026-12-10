@@ -72,8 +72,8 @@ w("rookies", {"class_label": "2027 rookies (2026-27 season)", "top15": [dict(sta
               "players": [stat(n, "DAL", 0, 9) for n in ["Cooper Flagg", "Dylan Harper", "Ace Bailey", "VJ Edgecombe", "Kon Knueppel", "Tre Johnson"]]})
 tm = []
 for s in teams[:3]:
-    tm.append(dict(s, stats={"PTS": {"v": 118.2, "r": 3}, "REB": {"v": 44.1, "r": 14}, "AST": {"v": 26.0, "r": 27}}, opp={"OPP_PTS": {"v": 109.4, "r": 4}},
-                   players=[dict(top[i], name=names[i], salary=32_000_000 - i * 3_000_000, pos="G", ht="6-5", wt=205, contract_end="2029") for i in range(8)],
+    tm.append(dict(s, stats={"PTS": {"v": 118.2, "r": 3}, "REB": {"v": 44.1, "r": 14}, "AST": {"v": 26.0, "r": 27}, "TOV": {"v": 13.1, "r": 5}, "FG_PCT": {"v": 48.2, "r": 6}}, opp={"OPP_PTS": {"v": 109.4, "r": 4}, "OPP_TOV": {"v": 15.0, "r": 7}},
+                   players=[dict(top[i], fgm=9.1, fga=18.4, tpm=2.6, tpa=7.1, ftm=5.2, fta=6.3, pf=2.4, name=names[i], salary=32_000_000 - i * 3_000_000, pos="G", ht="6-5", wt=205, contract_end="2029") for i in range(8)],
                    picks={"tradable": [{"year": 2028, "round": 1, "from": "own"}], "locked": [{"year": 2027, "round": 1, "from": "own", "reason": "Stepien rule"}]}))
 w("teams", {"teams": tm, "source": "ESPN"})
 _ext = [("eligible", "Eligible", "Since Jul 1, 2025 · Max 30%"), ("future", "Jul 1, 2027", "4-year deal, 2nd anniv. · Max 25%"), ("extended", "Extended", "Extension (5 yr)"),

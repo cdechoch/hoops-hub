@@ -67,6 +67,17 @@ def slim(row, cat=None):
     return d
 
 
+def extra(row):
+    """Shooting volume and misc per game numbers for the team players table. Missing columns become 0."""
+    def g(col):
+        try:
+            return round(float(row.get(col, 0) or 0), 1)
+        except (TypeError, ValueError):
+            return 0.0
+    return {"fgm": g("FGM"), "fga": g("FGA"), "tpm": g("FG3M"), "tpa": g("FG3A"), "ftm": g("FTM"), "fta": g("FTA"),
+            "oreb": g("OREB"), "dreb": g("DREB"), "pf": g("PF")}
+
+
 def build_leaders(pg, tot, positions):
     max_gp = int(pg["GP"].max()) if len(pg) else 0
     per_game, totals = {}, {}
@@ -166,7 +177,7 @@ def build_teams(pg, positions_by_id=None):
         abbr_rows = pg[pg["TEAM_ABBREVIATION"].isin(base[base["TEAM_NAME"].map(nick) == key]["TEAM_ABBREVIATION"])] if len(bi) else pg.iloc[0:0]
         roster = []
         for _, r in abbr_rows.sort_values("PTS", ascending=False).iterrows():
-            d = slim(r)
+            d = dict(slim(r), **extra(r))
             k = c.norm_name(r["PLAYER_NAME"])
             d["salary"] = sal.get(k)
             b = bio.get(k, {})
@@ -184,7 +195,7 @@ def build_teams(pg, positions_by_id=None):
 
 
 def player_entry(r, positions_by_id, ctx, info=None):
-    d = slim(r)
+    d = dict(slim(r), **extra(r))
     k = c.norm_name(r["PLAYER_NAME"])
     sal, bio, flags, contract_info = ctx
     info = info or {}

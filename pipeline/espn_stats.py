@@ -76,6 +76,7 @@ def parse_players(pages):
                 FTM=g("avgFreeThrowsMade"), FTA=g("avgFreeThrowsAttempted"),
                 FG_PCT=_pct(_pick(s, "fieldGoalPct")), FG3_PCT=_pct(_pick(s, "threePointFieldGoalPct", "threePointPct")),
                 FT_PCT=_pct(_pick(s, "freeThrowPct")),
+                PF=g("avgFouls", "avgPersonalFouls"), OREB=g("avgOffensiveRebounds"), DREB=g("avgDefensiveRebounds"),
             )
             per.append(row)
             exact = lambda total_name, avg: _num(_pick(s, total_name), default=None)

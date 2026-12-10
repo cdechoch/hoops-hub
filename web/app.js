@@ -8,7 +8,7 @@ const TABS = [
 ];
 const DATA_FOR = {
   live: ["scores"], standings: ["standings"], trending: ["trends"], news: ["news"], injuries: ["injuries"], draft: ["draft"],
-  rookies: ["rookies"], leaders: ["leaders", "rapm"], impact: ["rapm"], teams: ["teams", "team_picks", "rapm"], contracts: ["contracts"], cap: ["cap"],
+  rookies: ["rookies"], leaders: ["leaders", "rapm", "teams"], impact: ["rapm"], teams: ["teams", "team_picks", "rapm"], contracts: ["contracts"], cap: ["cap"],
 };
 const ALL_DATA = [...new Set(Object.values(DATA_FOR).flat())];
 const REFRESH_MS = 60 * 1000;
@@ -334,9 +334,39 @@ async function renderImpact() {
 /* ---------- Leaders ---------- */
 const CAT_NAMES = { PTS: "Points", REB: "Rebounds", AST: "Assists", STL: "Steals", BLK: "Blocks", FG3M: "3-pointers made",
   FG_PCT: "FG%", FG3_PCT: "3P%", FT_PCT: "FT%", TOV: "Turnovers", MIN: "Minutes", FGM: "Field goals made", FTM: "Free throws made" };
+/* Team leaders: rank all 30 teams in one category, and show every team stat in one scrollable table. */
+const TEAM_CATS = [
+  ["WIN", "Win %", false], ["DIFF", "Point differential", false], ["PTS", "Points", false], ["OPP_PTS", "Points allowed", true], ["REB", "Rebounds", false], ["AST", "Assists", false],
+  ["STL", "Steals", false], ["BLK", "Blocks", false], ["TOV", "Turnovers (fewest first)", true], ["FG_PCT", "FG%", false], ["FG3_PCT", "3P%", false], ["FT_PCT", "FT%", false],
+  ["OPP_REB", "Rebounds allowed", true], ["OPP_AST", "Assists allowed", true], ["OPP_FG_PCT", "Opponent FG%", true], ["OPP_FG3_PCT", "Opponent 3P%", true], ["OPP_TOV", "Opponent turnovers", false]];
+function teamVal(t, k) {
+  if (k === "WIN") return Number(t.pct);
+  if (k === "DIFF") return Number(t.diff);
+  if (k === "PTS" && !(t.stats && t.stats.PTS) && t.ppg) return Number(t.ppg);
+  if (k === "OPP_PTS" && !(t.opp && t.opp.OPP_PTS) && t.oppg) return Number(t.oppg);
+  const o = (k.startsWith("OPP_") ? t.opp : t.stats) || {};
+  return o[k] ? o[k].v : NaN;
+}
+function teamLeaders() {
+  const d = cache.teams;
+  if (!d || !d.teams.length) return failed.teams ? empty("No team stats yet", "Team stats refresh hourly.") : skeleton();
+  if (!TEAM_CATS.some(([k]) => k === ui.teamCat)) ui.teamCat = "WIN";
+  const [, name, asc] = TEAM_CATS.find(([k]) => k === ui.teamCat);
+  const sel = `<select class="btn" data-act="teamCat" aria-label="Team category">${TEAM_CATS.map(([k, l]) => `<option value="${k}" ${k === ui.teamCat ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+  const show = (k, v) => k === "WIN" ? v.toFixed(3).replace(/^0/, "") : k === "DIFF" ? sg(v) : v.toFixed(1);
+  const ranked = d.teams.map((t) => ({ t, v: teamVal(t, ui.teamCat) })).filter((x) => Number.isFinite(x.v)).sort((a, b) => (asc ? a.v - b.v : b.v - a.v));
+  const list = ranked.length ? `<div class="list">${ranked.map((x, i) => `<div class="row"><span class="rk">${i + 1}</span><div class="main"><div class="t">${tm(x.t.name, "nba")}</div>
+    <div class="s">${esc(x.t.w)}-${esc(x.t.l)}, ${esc(x.t.conf)}</div></div><div class="end">${show(ui.teamCat, x.v)}</div></div>`).join("")}</div>` : empty("Not available yet", "This stat arrives with the next hourly refresh.");
+  const cols = TEAM_CATS.filter(([k]) => k !== "WIN" && k !== "DIFF");
+  const all = [...d.teams].sort((a, b) => Number(b.pct) - Number(a.pct));
+  const table = `<div class="tbl wide" tabindex="0" role="region" aria-label="All team stats, scrolls sideways"><table class="sticky1"><thead><tr><th class="l">Team</th><th>W</th><th>L</th><th>Win%</th><th>Diff</th>${cols.map(([, l]) => `<th>${l.replace(" (fewest first)", "")}</th>`).join("")}</tr></thead><tbody>
+    ${all.map((t) => `<tr><td class="l"><b>${tm(t.name, "nba")}</b></td><td>${esc(t.w)}</td><td>${esc(t.l)}</td><td>${show("WIN", Number(t.pct))}</td><td>${t.diff == null ? "" : esc(t.diff)}</td>${cols.map(([k]) => { const v = teamVal(t, k); return `<td>${Number.isFinite(v) ? v.toFixed(1) : ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return `<div class="chips">${sel}</div>${title("Team leaders: " + name, d.teams.length + " teams")}${list}${title("Every team stat")}${table}
+    <p class="note">Per game team numbers. For turnovers and the allowed categories, the lowest number ranks first. Opponent turnovers ranks highest first.</p>`;
+}
 async function renderLeaders() {
   const d = cache.leaders;
-  const modes = [["perGame", "Per game"], ["totals", "Totals"], ["pos", "By position"], ["top150", "Top 150"], ["rapm", "RAPM"]]
+  const modes = [["perGame", "Per game"], ["totals", "Totals"], ["pos", "By position"], ["top150", "Top 150"], ["rapm", "RAPM"], ["team", "Teams"]]
     .map(([k, l]) => `<button class="btn" data-act="leaderMode" data-v="${k}" aria-pressed="${ui.leaderMode === k}">${l}</button>`).join("");
   if (ui.leaderMode === "rapm") {
     const r = cache.rapm, rows = r ? r.players.filter((p) => p.poss >= 500).slice(0, 25) : [];
@@ -344,6 +374,7 @@ async function renderLeaders() {
       <div class="main"><div class="t">${esc(p.name)}</div><div class="s">${tm(p.team, "nba")} <span class="kv">Off ${sg(p.off)}, Def ${sg(p.def)}</span></div></div><div class="end">${sg(p.total)}</div></div>`).join("")}</div>
       <p class="note">RAPM total per 100 possessions, players with 500 or more possessions. See the Impact tab for everyone.</p>` : empty("No RAPM yet", "Ratings appear once enough games are collected."));
   }
+  if (ui.leaderMode === "team") return `<div class="chips">${modes}</div>` + teamLeaders();
   if (!d) return `<div class="chips">${modes}</div>` + (failed.leaders ? empty("No leaderboards yet", "Leaderboards refresh hourly.") : skeleton());
   if (ui.leaderMode === "perGame" || ui.leaderMode === "totals") {
     const set = d[ui.leaderMode], cats = Object.keys(set);
@@ -393,6 +424,31 @@ function mockPicksFor(t) {
   if (!mine.length) return `${title("Projected " + (cache.draft.cycle || "") + " picks", "Cyro and Mikey mock 3.0")}<div class="list"><div class="row"><span class="kv">No first round picks in this mock</span></div></div>`;
   return `${title("Projected " + (cache.draft.cycle || "") + " picks", "Cyro and Mikey mock 3.0")}<div class="list">${mine.map((x) => `<div class="row"><span class="rk">${x.pick}</span><div class="main"><div class="t">${esc(x.player)}</div><div class="s">Pick ${x.pick}${(() => { const sc = ((cache.draft.players.find((p) => lkey(p.name) === lkey(x.player)) || {}).profile || {}).school; return sc ? ", " + tm(sc, "college") : ""; })()}</div></div></div>`).join("")}</div>`;
 }
+/* Players and salaries: averages, shooting splits and basic advanced numbers. Scrolls sideways on small screens. */
+const f1 = (v) => (v == null || Number.isNaN(v) ? "" : Number(v).toFixed(1));
+const pc = (v) => (v == null || !Number.isFinite(v) ? "" : (v * 100).toFixed(1));
+function advanced(p) {
+  const has = p.fga != null && p.fga > 0;
+  const ts = has ? p.pts / (2 * (p.fga + 0.44 * (p.fta || 0))) : null;
+  const efg = has ? (p.fgm + 0.5 * (p.tpm || 0)) / p.fga : null;
+  const ato = p.tov > 0 ? p.ast / p.tov : null;
+  const per36 = (v) => (p.min > 0 ? (v / p.min) * 36 : null);
+  return { ts, efg, ato, p36: per36(p.pts), r36: per36(p.reb), a36: per36(p.ast) };
+}
+function playersTable(t) {
+  const split = (m, a, pct) => (m == null ? `<td></td><td>${pct}</td>` : `<td>${f1(m)}-${f1(a)}</td><td>${pct}</td>`);
+  const head = ["Player", "Pos", "Ht", "Wt", "Salary", "Thru", "GP", "MIN", "PTS", "REB", "AST", "STL", "BLK", "TOV", "PF", "FG", "FG%", "3P", "3P%", "FT", "FT%", "TS%", "eFG%", "AST/TO", "PTS/36", "REB/36", "AST/36", "RAPM"]
+    .map((h, k) => `<th${k === 0 ? ' class="l"' : ""}>${h}</th>`).join("");
+  const rows = t.players.map((p) => {
+    const a = advanced(p), r = rapmOf(p.name);
+    return `<tr><td class="l"><b>${esc(p.name)}</b></td><td>${esc(p.pos || "")}</td><td>${esc(p.ht || "")}</td><td>${p.wt || ""}</td><td>${money(p.salary)}</td>
+      <td>${esc(p.contract_end || "")}${p.option ? " (" + esc(p.option) + ")" : ""}</td><td>${p.gp}</td><td>${p.min}</td><td><b>${p.pts}</b></td><td>${p.reb}</td><td>${p.ast}</td>
+      <td>${p.stl}</td><td>${p.blk}</td><td>${p.tov}</td><td>${p.pf == null ? "" : f1(p.pf)}</td>${split(p.fgm, p.fga, p.fg)}${split(p.tpm, p.tpa, p.tp)}${split(p.ftm, p.fta, p.ft)}
+      <td>${pc(a.ts)}</td><td>${pc(a.efg)}</td><td>${f1(a.ato)}</td><td>${f1(a.p36)}</td><td>${f1(a.r36)}</td><td>${f1(a.a36)}</td><td>${r && r.poss >= 200 ? sg(r.total) : ""}</td></tr>`;
+  }).join("");
+  return `<div class="tbl wide" tabindex="0" role="region" aria-label="Players and salaries, scrolls sideways"><table class="sticky1 roster"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">Swipe sideways for every column. Per game averages. FG, 3P and FT show made-attempted per game. TS% and eFG% adjust shooting for threes and free throws. /36 is per 36 minutes. RAPM is points per 100 possessions (200 or more possessions).</p>`;
+}
 async function renderTeams() {
   const d = cache.teams;
   if (!d || !d.teams.length) return failed.teams || (d && !d.teams.length) ? empty("No team data yet", "Team pages refresh hourly.") : skeleton();
@@ -410,8 +466,7 @@ async function renderTeams() {
     <div class="rec">${esc(t.w)}-${esc(t.l)}</div></div>
     ${title("Team stats")}${stats(t.stats, N)}
     ${title("What opponents do against them")}${stats(t.opp, N)}
-    ${title("Players and salaries", t.players.length + " players")}<div class="tbl"><table class="sticky1"><thead><tr><th class="l">Player</th><th>Pos</th><th>Ht</th><th>Wt</th><th>Salary</th><th>Thru</th><th>GP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>RAPM</th></tr></thead><tbody>
-    ${t.players.map((p) => `<tr><td class="l"><b>${esc(p.name)}</b></td><td>${esc(p.pos || "")}</td><td>${esc(p.ht || "")}</td><td>${p.wt || ""}</td><td>${money(p.salary)}</td><td>${esc(p.contract_end || "")}${p.option ? " (" + esc(p.option) + ")" : ""}</td><td>${p.gp}</td><td>${p.min}</td><td>${p.pts}</td><td>${p.reb}</td><td>${p.ast}</td><td>${(() => { const r = rapmOf(p.name); return r && r.poss >= 200 ? sg(r.total) : ""; })()}</td></tr>`).join("")}</tbody></table></div>
+    ${title("Players and salaries", t.players.length + " players")}${playersTable(t)}
     ${mockPicksFor(t)}${futurePicks(t)}${tradeLists(t, pk(t.picks.tradable), pk(t.picks.locked))}`;
 }
 
@@ -581,6 +636,16 @@ document.addEventListener("input", (e) => {
   }
 });
 bell.addEventListener("click", toggleAlerts);
+/* Text size, 100% to 200%. Everything is sized in rem so the whole page scales with this one setting. */
+const sizeSel = document.getElementById("textsize");
+function applyTextSize(v) {
+  const n = Math.min(200, Math.max(100, Number(v) || 100));
+  document.documentElement.style.fontSize = n + "%";
+  if (sizeSel) sizeSel.value = String(n);
+  return n;
+}
+applyTextSize(store("textsize"));
+if (sizeSel) sizeSel.addEventListener("change", () => { store("textsize", String(applyTextSize(sizeSel.value))); });
 
 (async function init() {
   const saved = location.hash.slice(1) || store("tab"); if (saved && RENDER[saved]) ui.tab = saved;

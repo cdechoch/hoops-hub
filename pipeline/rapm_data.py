@@ -18,9 +18,9 @@ import common as c
 BASE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
 STATE_FILE = c.STATE / "rapm_state.json.gz"
 PAUSE = 0.6          # seconds between ESPN requests
-MAX_GAMES = 60       # summaries per run
-MAX_DAYS = 25        # scoreboard days per run
-BUDGET = 170         # seconds per run
+MAX_GAMES = 140      # summaries per run
+MAX_DAYS = 60        # scoreboard days per run
+BUDGET = 220         # seconds per run
 MAX_TRIES = 5
 
 
@@ -256,7 +256,7 @@ def run():
     st["scanned"] = d.isoformat()
 
     todo = sorted((g for g, v in games.items() if v["status"] == "todo" or (v["status"] == "error" and v["tries"] < MAX_TRIES)),
-                  key=lambda g: games[g]["date"])
+                  key=lambda g: (games[g]["status"] != "todo", games[g]["date"]))
     done = 0
     for gid in todo:
         if done >= MAX_GAMES or time.time() - t0 > BUDGET:
@@ -275,7 +275,8 @@ def run():
             g["status"] = "ok"
             g.pop("why", None)
         except Skip as exc:
-            g["status"] = "skipped" if g["tries"] >= MAX_TRIES else "error"
+            limit = MAX_TRIES if "unavailable" in str(exc) else 2
+            g["status"] = "skipped" if g["tries"] >= limit else "error"
             g["why"] = str(exc)
         except Exception as exc:  # never let one odd game stop the run
             g["status"] = "skipped" if g["tries"] >= MAX_TRIES else "error"
@@ -289,5 +290,8 @@ def run():
     for v in games.values():
         if v["status"] in ("error", "skipped"):
             why[v.get("why", "")] = why.get(v.get("why", ""), 0) + 1
+    bad = [(gid, v.get("why", "")) for gid, v in games.items() if v["status"] in ("error", "skipped")][:3]
+    if bad:
+        print("rapm problem examples (game id, reason):", bad)
     print("rapm games:", counts, "scanned through", st["scanned"], "| problems:", why or "none", f"| {time.time() - t0:.0f}s")
     return st

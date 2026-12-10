@@ -102,3 +102,11 @@ Paste player explainer pages (name, "Avg Pos" card, skill percentiles, best at, 
 - Safeguards: each game is tracked by id (todo, ok, error, skipped). The last 3 days and then the whole season are rescanned daily. A failed game is retried up to 5 times. A game is kept only when lineups stay at 5 players and the points add up to the final score. The run log prints one line like `rapm games: {'ok': 120, 'todo': 30} ... problems: none`.
 - `pipeline/rapm.py` fits the ridge regression every 12 hours and writes `rapm.json`. The Impact tab, the RAPM mode under Leaders and the RAPM column on team pages read it.
 - State is saved as `_state/rapm_state.json.gz` on the published site and restored each run.
+
+
+## Team leaders, translated news, bigger text
+
+- **Leaders > Teams** ranks all 30 teams in any category (win %, point differential, points, points allowed, rebounds, assists, steals, blocks, turnovers, shooting splits and the opponent categories) and has a sideways scrolling table of every team stat.
+- **News translation.** Foreign feeds (BasketSession and BasketUSA in France, Krepsinis.net in Lithuania, Marca and Mundo Deportivo in Spain, Gazzetta in Italy) are translated to English. The title reads `Translated title (French, France)`. The original title is kept in `title_orig`. Translation uses the free MyMemory API, caches every result, and tracks a daily character budget in `_state/translations.json`. A story that cannot be translated yet keeps its label and is retried on the next run. To raise the free limit from about 5,000 to 50,000 characters a day, and to translate summaries too, run `gh variable set MYMEMORY_EMAIL --body you@example.com`. To add a feed, put it in `FEEDS` and `FOREIGN` in `pipeline/news.py`. Feeds that do not answer are skipped.
+- **Players and salaries** now shows averages, made-attempted shooting splits, TS%, eFG%, AST/TO and per 36 numbers, and scrolls sideways.
+- **Text size.** The selector in the header scales all text from 100% to 200%. Body text is 16px, secondary text 14px, inputs 16px, line height 1.3 to 1.5, all sized in rem.
